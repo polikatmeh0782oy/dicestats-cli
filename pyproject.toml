@@ -1,0 +1,10 @@
+[project]
+name = "dicestats-cli"
+version = "0.1.0"
+description = "Seeded dice-roll simulator with an ASCII histogram."
+authors = [{ name = "Tobias Hofmann" }]
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+dicestats = "dicestats:main"
