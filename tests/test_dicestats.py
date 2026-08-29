@@ -1,4 +1,9 @@
+import io
+import json
+import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
 
 import dicestats
 
@@ -83,6 +88,36 @@ class HistogramTests(unittest.TestCase):
     def test_empty_histogram_rejected(self):
         with self.assertRaises(dicestats.DiceError):
             dicestats.histogram([])
+
+
+class CliTests(unittest.TestCase):
+    def test_main_prints_report(self):
+        buffer = io.StringIO()
+        with redirect_stdout(buffer):
+            code = dicestats.main(['2d6', '--rolls', '50', '--seed', '7'])
+        self.assertEqual(code, 0)
+        self.assertIn('Dice: 2d6', buffer.getvalue())
+        self.assertIn('Total | Frequency', buffer.getvalue())
+
+    def test_main_rejects_bad_expression(self):
+        out = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = dicestats.main(['bad', '--rolls', '10', '--seed', '1'])
+        self.assertEqual(code, 2)
+        self.assertIn('expected NdM', err.getvalue())
+
+    def test_json_export(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'summary.json'
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = dicestats.main(['2d6', '--rolls', '30', '--seed', '3', '--json', str(path)])
+            self.assertEqual(code, 0)
+            payload = json.loads(path.read_text(encoding='utf-8'))
+            self.assertEqual(payload['expression'], '2d6')
+            self.assertEqual(payload['seed'], 3)
+            self.assertIn('summary', payload)
 
 
 if __name__ == '__main__':
